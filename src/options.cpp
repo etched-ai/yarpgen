@@ -358,6 +358,15 @@ void OptionParser::parseSeed(std::string seed_str) {
     Options &options = Options::getInstance();
     uint64_t seed = 0;
     arg_ss >> seed;
+    // Extraction failure has to be detected explicitly. `arg_ss >> seed` leaves
+    // `seed` at its initialised value and merely sets failbit, so "--seed abc"
+    // used to be accepted as seed 0 -- and every "reproduction" run with a
+    // mistyped or shell-mangled seed silently generated a *different* test than
+    // the one being reproduced, while reporting success. Trailing characters are
+    // rejected for the same reason: "--seed 12x" must not quietly become 12.
+    if (arg_ss.fail() || !arg_ss.eof())
+        printHelpAndExit("Bad seed value: \"" + seed_str +
+                         "\" is not a non-negative integer");
     options.setSeed(seed);
 }
 
@@ -486,6 +495,12 @@ void OptionParser::parseMutationSeed(std::string mutation_seed_str) {
     Options &options = Options::getInstance();
     uint64_t seed = 0;
     arg_ss >> seed;
+    // Same silent-fallback-to-zero problem as parseSeed above; see the comment
+    // there. A mistyped mutation seed produced a different mutation than the one
+    // being reproduced.
+    if (arg_ss.fail() || !arg_ss.eof())
+        printHelpAndExit("Bad mutation seed value: \"" + mutation_seed_str +
+                         "\" is not a non-negative integer");
     options.setMutationSeed(seed);
 }
 
